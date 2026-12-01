@@ -1,9 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════
-   app.js  ·  v8 — imports défensifs : un module cassé ne vide
+   app.js  ·  v9 — imports défensifs : un module cassé ne vide
    plus l'écran. Diagnostic live, points, discussions, PWA.
+   Mode partagé : tous les utilisateurs voient la même liste.
    ═══════════════════════════════════════════════════════════════ */
 
-const V = '8';
+const V = '9';
 const FB_BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC74VWRr6EQSkQN-DB6IOkvH7ezhllPwiE",
@@ -14,7 +15,8 @@ const FIREBASE_CONFIG = {
   appId: "1:173072052005:web:f9fde39b725fbe03b0b4cc"
 };
 const GLPI = 'https://mikefri.github.io/Ticket_GLPI/ticket-detail.html?id=dReeI9UA5p6FffQvJVtX';
-const K = { V5: 'reunionPrestataireV5', V4: 'reunionPrestataireV4', NEWS: 'reunionNewsSeen8' };
+const K = { V5: 'reunionPrestataireV5', V4: 'reunionPrestataireV4', NEWS: 'reunionNewsSeen8', SHARED: 'reunionSharedV1' };
+const CLOUD = ['reunions', 'geoparts'];
 const PROTECTED = new Set(['rfx','dpx','geoparts','mag2','petcop','glpi','qrqc','codir','mahe','luc','st eloi','saint eloi','caristes','cariste','manut','embarques','embarquer','essieux','essieu','douchettes','douchette','kits','kit','pwa']);
 const NOW = Date.now();
 const H = 3600000;
@@ -111,30 +113,30 @@ const SEED_VIEWS = [
 ];
 
 const NEWS_DONE = [
-  ['Écran réparé','themes.js réécrit en clair, palette de secours dans le CSS et imports défensifs : un module cassé ne vide plus l’application.'],
+  ['Écran réparé','themes.js réécrit en clair, palette de secours dans le CSS et imports défensifs : un module cassé ne vide plus l'application.'],
   ['Diagnostic intégré','panneau live qui vérifie themes.js, pwa.js, icônes, manifeste, service worker, réseau et installation.'],
   ['Icônes sans fichier','tout est en data-URI et PNG générés : plus de dossier icons/ à pousser, plus de 404.'],
   ['Application installable','bouton Installer, fenêtre autonome, sur Windows, Android, macOS et iOS.'],
   ['Fonctionne hors ligne','app shell, thèmes et SDK Firebase mis en cache ; les écritures partent au retour du réseau.'],
   ['Mises à jour maîtrisées','téléchargement silencieux puis toast « Recharger », vérification manuelle dans le panneau Application.'],
-  ['Badge sur l’icône','nombre de points à faire sur l’icône de l’app installée, désactivable.'],
-  ['Raccourcis & partage','Nouveau point, Urgences, Tableau au clic droit ; partage d’un lien vers l’app.'],
+  ['Badge sur l'icône','nombre de points à faire sur l'icône de l'app installée, désactivable.'],
+  ['Raccourcis & partage','Nouveau point, Urgences, Tableau au clic droit ; partage d'un lien vers l'app.'],
   ['Commentaires datés','fil par point : auteur, horodatage, publication immédiate, suppression annulable.'],
   ['Trois vues & glisser-déposer','Liste, Tableau kanban, Compacte ; réordonnancement et changement de statut.'],
   ['Sélection multiple & undo','statut, priorité ou suppression en lot, toujours annulable.'],
   ['Export & import','JSON complet avec discussions, CSV pour Excel, réimport confirmé.']
 ];
 const NEWS_NEXT = [
-  ['Notifications push','être prévenu à la publication d’un commentaire ou la veille de la réunion.'],
+  ['Notifications push','être prévenu à la publication d'un commentaire ou la veille de la réunion.'],
   ['Synchronisation en arrière-plan','envoyer les écritures dès le retour du réseau, app fermée.'],
-  ['Pièces jointes','photo de palette ou capture d’anomalie dans un commentaire.'],
+  ['Pièces jointes','photo de palette ou capture d'anomalie dans un commentaire.'],
   ['Mentions @personne','alerter nommément un collègue dans le fil.'],
   ['Mode Réunion','plein écran point par point, piloté au clavier.'],
   ['Récurrence','point hebdomadaire qui revient à chaque réunion.'],
   ['Tags libres','étiqueter par site ou thème et filtrer.'],
-  ['Historique versionné','revenir à l’état d’une réunion précédente.'],
+  ['Historique versionné','revenir à l'état d'une réunion précédente.'],
   ['Partage lecture seule','lien public en lecture pour le prestataire.'],
-  ['Vélocité','comparer les points soldés d’une réunion à l’autre.']
+  ['Vélocité','comparer les points soldés d'une réunion à l'autre.']
 ];
 
 /* ── État ── */
@@ -147,6 +149,7 @@ const ui = {
 let fb = null, user = null, unsub = null, firstSnap = true;
 let cloudTimer = null, pendingRemote = null, pendingTimer = null;
 let syncState = 'local', lastApi = 0, pwa = null, pwaOK = true;
+let lastSyncedAt = 0;
 const acTimers = new WeakMap();
 
 /* ── Helpers DOM tolérants ── */
@@ -190,7 +193,7 @@ const stOf = p => STATUS.find(s => s.label === p.status) || STATUS[0];
 const normPrio = v => PRIO.some(x => x.key === v) ? v : 'moyenne';
 const prioOf = p => PRIO.find(x => x.key === normPrio(p.priority)) || PRIO[1];
 const byId = id => S.points.find(p => p.id === id);
-const nextId = () => S.points.length ? Math.max.apply(null, S.points.map(p => p.id)) + 1 : 1;
+const nextId = () => Math.max.apply(null, [Date.now()].concat(S.points.map(p => Number(p.id) || 0))) + 1;
 const cmts = p => Array.isArray(p && p.comments) ? p.comments : [];
 const me = () => (user && user.email) || 'inconnu@geoparts.fr';
 
@@ -387,7 +390,7 @@ function save(log) {
   if (fb && user) queueCloud();
 }
 function pushActivity(entry) {
-  S.activity.unshift({ ts: Date.now(), type: entry.type, label: entry.label });
+  S.activity.unshift({ ts: Date.now(), type: entry.type, label: entry.label + ' · ' + authorName(me()) });
   S.activity = S.activity.slice(0, 60);
 }
 
@@ -913,7 +916,7 @@ function renderThread() {
   if (!p) { box.innerHTML = ''; return; }
   if (!cs.length) {
     box.innerHTML = '<div class="thread-empty">' + IC.chat +
-      '<span>Aucun commentaire pour l’instant. Ouvrez la discussion ci-dessous : chaque échange est daté et signé.</span></div>';
+      '<span>Aucun commentaire pour l'instant. Ouvrez la discussion ci-dessous : chaque échange est daté et signé.</span></div>';
     return;
   }
   box.innerHTML = cs.map(function (c) {
@@ -1142,7 +1145,8 @@ function applySavedView(id) {
   val('#searchInput', v.q);
   val('#prioFilter', v.prio);
   val('#sortSelect', v.sort);
-  save();
+  persistLocal();
+  render();
   toast('Vue « ' + v.name + ' » appliquée.');
 }
 function saveCurrentView(name) {
@@ -1237,7 +1241,7 @@ function importJson(file) {
 function renderThemeGrid() {
   const list = themeList();
   if (!list.length) {
-    html('#themeGrid', '<p class="hint" style="font-size:.8rem;grid-column:1/-1">themes.js n’a pas pu être chargé : la palette par défaut du CSS est active. Rechargez sans cache pour rétablir les 6 thèmes.</p>');
+    html('#themeGrid', '<p class="hint" style="font-size:.8rem;grid-column:1/-1">themes.js n'a pas pu être chargé : la palette par défaut du CSS est active. Rechargez sans cache pour rétablir les 6 thèmes.</p>');
     return;
   }
   html('#themeGrid', list.map(function (t) {
@@ -1268,7 +1272,8 @@ function setPref(patch, opts) {
   Object.assign(S.prefs, patch);
   applyAllPrefs(S.prefs);
   pushThemeColor();
-  if (!opts || opts.rerender !== false) save();
+  persistLocal();
+  if (!opts || opts.rerender !== false) render();
 }
 
 /* ── Firebase ── */
@@ -1295,7 +1300,7 @@ function connectionFailed() {
   showAuth('login');
   authErr('login', navigator.onLine
     ? 'Connexion au service impossible. Vérifiez votre réseau puis réessayez.'
-    : 'Hors ligne et modules pas encore en cache. Ouvrez l’application une fois en ligne, puis elle démarrera sans réseau.');
+    : 'Hors ligne et modules pas encore en cache. Ouvrez l'application une fois en ligne, puis elle démarrera sans réseau.');
   const b = $('#loginBtn');
   if (b) b.disabled = true;
   hide('#authRetry', false);
@@ -1324,6 +1329,28 @@ function applyIntent(intent) {
     toast('Contenu partagé placé dans un nouveau point.');
   }
 }
+const cloudRef = () => fb.fs.doc(fb.db, CLOUD[0], CLOUD[1]);
+
+function mergeStates(local, remote) {
+  const extra = new Map(normalize(remote.points).map(p => [p.id, p]));
+  const points = local.points.map(function (p) {
+    const r = extra.get(p.id);
+    extra.delete(p.id);
+    if (!r) return p;
+    const cm = new Map(cmts(p).map(c => [c.id, c]));
+    cmts(r).forEach(function (c) { if (!cm.has(c.id)) cm.set(c.id, c); });
+    return { ...p, comments: Array.from(cm.values()).sort((a, b) => a.ts - b.ts) };
+  });
+  extra.forEach(function (r) { points.push(r); });
+  const seen = new Set();
+  const activity = (local.activity || []).concat(remote.activity || [])
+    .filter(function (a) { if (!a || seen.has(a.ts)) return false; seen.add(a.ts); return true; })
+    .sort((a, b) => b.ts - a.ts).slice(0, 60);
+  const views = new Map((remote.savedViews || []).map(v => [v.id, v]));
+  (local.savedViews || []).forEach(v => views.set(v.id, v));
+  return { ...local, points: points, activity: activity, savedViews: Array.from(views.values()) };
+}
+
 function handleAuth(u) {
   if (unsub) { unsub(); unsub = null; }
   user = u;
@@ -1334,12 +1361,15 @@ function handleAuth(u) {
     hide('#app', false);
     updateAccount();
     setSync(navigator.onLine ? 'syncing' : 'offline');
-    const ref = fb.fs.doc(fb.db, 'users', u.uid);
+    const ref = cloudRef();
     unsub = fb.fs.onSnapshot(ref, function (snap) {
       if (firstSnap) {
         firstSnap = false;
         if (!snap.exists()) { pushCloud(); return; }
-        if (!snap.metadata.hasPendingWrites) applyRemote(snap.data(), true);
+        const d = snap.data();
+        const alreadyShared = localStorage.getItem(K.SHARED) === '1';
+        if (alreadyShared && (S.updatedAt || 0) > (d.updatedAt || 0)) { pushCloud(); return; }
+        if (!snap.metadata.hasPendingWrites) applyRemote(d, true);
         else setSync('synced');
         return;
       }
@@ -1381,7 +1411,11 @@ function applyRemote(d, force) {
   if (!force && (d.updatedAt || 0) <= S.updatedAt) return;
   if (ui.cancelConfirm) ui.cancelConfirm();
   const openId = ui.drawerId;
+  const myPrefs = S.prefs;
   S = hydrate(d);
+  S.prefs = myPrefs;
+  lastSyncedAt = d.updatedAt || 0;
+  try { localStorage.setItem(K.SHARED, '1'); } catch (err) { /* ignore */ }
   persistLocal();
   applyAllPrefs(S.prefs);
   pushThemeColor();
@@ -1395,14 +1429,35 @@ function applyRemote(d, force) {
     else closeDrawer();
   }
   txt('#saveIndicator', '✓ Synchronisé depuis le cloud');
-  if (!force) toast('Mise à jour reçue d’un autre appareil.');
+  if (!force) toast('Mise à jour reçue d'un autre appareil.');
 }
 async function pushCloud() {
   if (!fb || !user) return;
   if (!navigator.onLine) { setSync('offline'); return; }
   setSync('syncing');
   try {
-    await fb.fs.setDoc(fb.fs.doc(fb.db, 'users', user.uid), S, { merge: true });
+    const result = await fb.fs.runTransaction(fb.db, async function (tx) {
+      const snap = await tx.get(cloudRef());
+      let out = S;
+      if (snap.exists()) {
+        const remote = snap.data();
+        if ((remote.updatedAt || 0) > lastSyncedAt) out = mergeStates(S, remote);
+      }
+      out = { ...out, updatedAt: Date.now() };
+      tx.set(cloudRef(), {
+        points: out.points,
+        meetingDate: out.meetingDate,
+        savedViews: out.savedViews,
+        activity: out.activity,
+        updatedAt: out.updatedAt
+      });
+      return out;
+    });
+    S = result;
+    lastSyncedAt = S.updatedAt;
+    try { localStorage.setItem(K.SHARED, '1'); } catch (err) { /* ignore */ }
+    persistLocal();
+    if (!typing()) render();
     setSync('synced');
   } catch (err) {
     console.warn(err);
@@ -1448,14 +1503,14 @@ function updateAccount() {
 }
 const AUTH_ERR = {
   'auth/invalid-email': 'Adresse email invalide.',
-  'auth/user-not-found': 'Aucun compte autorisé pour cette adresse. Contactez l’administrateur.',
+  'auth/user-not-found': 'Aucun compte autorisé pour cette adresse. Contactez l'administrateur.',
   'auth/wrong-password': 'Email ou mot de passe incorrect.',
   'auth/invalid-credential': 'Email ou mot de passe incorrect.',
-  'auth/user-disabled': 'Ce compte a été désactivé par l’administrateur.',
+  'auth/user-disabled': 'Ce compte a été désactivé par l'administrateur.',
   'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
   'auth/network-request-failed': 'Erreur réseau. Vérifiez votre connexion.',
   'auth/operation-not-allowed': 'Activez « Email/Mot de passe » dans Firebase Console.',
-  'auth/admin-restricted-operation': 'Création de compte désactivée. Seul l’administrateur peut créer un accès.',
+  'auth/admin-restricted-operation': 'Création de compte désactivée. Seul l'administrateur peut créer un accès.',
   'auth/unauthorized-domain': 'Domaine non autorisé : ajoutez votre domaine GitHub Pages dans Firebase.',
   'auth/missing-password': 'Veuillez saisir le mot de passe.'
 };
@@ -1751,7 +1806,7 @@ function bind() {
     txt('#fontVal', v + ' %');
     S.prefs.fontScale = v;
   });
-  on('#fontRange', 'change', () => save());
+  on('#fontRange', 'change', () => persistLocal());
   on('#motionToggle', 'change', function (e) { setPref({ motion: e.target.checked }); });
   on('#contrastToggle', 'change', function (e) { setPref({ contrast: e.target.checked }); });
 
@@ -1918,7 +1973,7 @@ try {
   renderDiag();
 
   if (!themesOK) {
-    toast('themes.js n’a pas pu être lu : palette de secours active. Rechargez sans cache (Ctrl+F5).', { type:'err', duration:9000 });
+    toast('themes.js n'a pas pu être lu : palette de secours active. Rechargez sans cache (Ctrl+F5).', { type:'err', duration:9000 });
   }
 
   hide('#app', true);
