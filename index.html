@@ -120,7 +120,7 @@
         <button class="btn-icon" id="railToggle" type="button" title="Afficher la synthèse" aria-label="Afficher la synthèse"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
         <button class="btn-icon" id="appearanceBtn" type="button" title="Apparence & thèmes" aria-label="Apparence"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18M3.5 9h17M3.5 15h17"/></svg></button>
         <button class="btn btn-ghost btn-install" id="installBtn" type="button" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Installer</span></button>
-        <button class="btn btn-ghost btn-news" id="newsBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><span>Nouveautés</span></button>
+        <button class="btn btn-ghost btn-news" id="newsBtn" type="button" hidden style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><span>Nouveautés</span></button>
         <button class="btn-icon" id="printBtn" type="button" title="Imprimer / PDF" aria-label="Imprimer"><svg class="ic" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-3"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg></button>
         <div class="account" id="accountArea"></div>
       </div>
@@ -204,8 +204,8 @@
         <ul class="activity" id="activityList"></ul>
       </section>
       <section class="panel">
-        <h4 class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Données</h4>
-        <div class="btn-grid">
+        <h4 class="panel-title" style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Données</h4>
+        <div class="btn-grid" style="display:none">
           <button class="btn btn-ghost btn-sm" id="exportJson" type="button">Export JSON</button>
           <button class="btn btn-ghost btn-sm" id="exportCsv" type="button">Export CSV</button>
           <button class="btn btn-ghost btn-sm btn-wide" id="importBtn" type="button">Importer un fichier JSON</button>
