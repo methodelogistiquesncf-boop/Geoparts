@@ -1903,9 +1903,11 @@ function bind() {
     if (typing() || e.metaKey || e.ctrlKey || e.altKey) return;
     const app = $('#app');
     if (!app || app.hidden) return;
-    if (e.key === '/') { e.preventDefault(); const s = $('#searchInput'); if (s) s.focus(); }
-    if (e.key.toLowerCase() === 'n') { e.preventDefault(); openAdd(); }
-    if (['1', '2', '3'].indexOf(e.key) !== -1) setPref({ view: { '1':'list', '2':'board', '3':'compact' }[e.key] });
+       const key = typeof e.key === 'string' ? e.key : '';
+    if (!key) return;
+    if (key === '/') { e.preventDefault(); const s = $('#searchInput'); if (s) s.focus(); }
+    if (key.toLowerCase() === 'n') { e.preventDefault(); openAdd(); }
+    if (['1', '2', '3'].indexOf(key) !== -1) setPref({ view: { '1':'list', '2':'board', '3':'compact' }[key] });
   });
 
   window.addEventListener('scroll', function () {
