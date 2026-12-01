@@ -144,7 +144,7 @@ let S = { points:[], meetingDate:'', prefs:{ ...DEFAULT_PREFS }, savedViews:[], 
 const ui = {
   q:'', status:'all', prio:'all', sort:'manual', activeView:null,
   sel:new Set(), drawerId:null, dragId:null, pendingDelete:null,
-  cancelConfirm:null, printMode:false, firstRender:true, drafts:new Map(), freshCmt:null
+  cancelConfirm:null, printMode:false, firstRender:true, drafts:new Map(), freshCmt:null, editCmt:null, editDraft:''
 };
 let fb = null, user = null, unsub = null, firstSnap = true;
 let cloudTimer = null, pendingRemote = null, pendingTimer = null;
@@ -217,7 +217,8 @@ function normComments(arr) {
       author: String(c.author || 'inconnu@geoparts.fr'),
       uid: c.uid ? String(c.uid) : '',
       email: c.email ? String(c.email) : '',
-      text: String(c.text || '')
+      text: String(c.text || ''),
+      edited: Number(c.edited) || 0
     };
   }).sort((a, b) => a.ts - b.ts);
 }
@@ -823,6 +824,7 @@ function openDrawer(id, discuss) {
   const p = byId(id);
   if (!p) return;
   ui.drawerId = id;
+  ui.editCmt = null; ui.editDraft = '';
   const list = visible();
   const pos = list.findIndex(x => x.id === id);
   txt('#drawerPos', pos >= 0 ? (pos + 1) + ' / ' + list.length : '');
@@ -871,6 +873,7 @@ function openDrawer(id, discuss) {
 }
 function closeDrawer() {
   ui.drawerId = null;
+  ui.editCmt = null; ui.editDraft = '';
   hide('#drawer', true);
   hide('#drawerScrim', true);
 }
@@ -916,14 +919,28 @@ function renderThread() {
   }
   box.innerHTML = cs.map(function (c) {
     const mine = c.author === me();
-    return '<article class="cmt ' + (mine ? 'mine' : '') + '" data-cmt="' + escA(c.id) + '">' +
+    const editing = ui.editCmt === c.id;
+    const editedTag = c.edited ? '<span class="cmt-edited" title="' + escA('Modifié ' + fullStamp(c.edited)) + '">(modifié)</span>' : '';
+    const actions = (mine && !editing ? '<button class="cmt-edit" data-edit-cmt="' + escA(c.id) + '" type="button" title="Modifier ce commentaire" aria-label="Modifier ce commentaire">' + IC.pencil + '</button>' : '') +
+      '<button class="cmt-del' + (mine && !editing ? '' : ' cmt-del-solo') + '" data-del-cmt="' + escA(c.id) + '" type="button" title="Supprimer ce commentaire" aria-label="Supprimer ce commentaire">' + IC.trash + '</button>';
+    const body = editing
+      ? '<textarea class="notes cmt-edit-ta" data-edit-ta="' + escA(c.id) + '" spellcheck="true" rows="3">' + esc(ui.editDraft) + '</textarea>' +
+        '<div class="cmt-edit-foot"><button class="btn btn-sm" data-cancel-cmt type="button">Annuler</button>' +
+        '<button class="btn btn-primary btn-sm" data-save-cmt="' + escA(c.id) + '" type="button">' + IC.check + 'Enregistrer</button></div>'
+      : '<p class="cmt-text">' + esc(c.text) + '</p>';
+    return '<article class="cmt ' + (mine ? 'mine' : '') + (editing ? ' editing' : '') + '" data-cmt="' + escA(c.id) + '">' +
       '<span class="cmt-av" style="--av:var(' + authorVar(c.author) + ')">' + esc(authorName(c.author).charAt(0).toUpperCase()) + '</span>' +
       '<div class="cmt-main"><div class="cmt-head">' +
       '<span class="cmt-who">' + esc(authorName(c.author)) + (mine ? ' · vous' : '') + '</span>' +
-      '<time class="cmt-time" datetime="' + new Date(c.ts).toISOString() + '" title="' + escA(fullStamp(c.ts)) + '">' + rel(c.ts) + '</time>' +
-      '<button class="cmt-del" data-del-cmt="' + escA(c.id) + '" type="button" title="Supprimer ce commentaire" aria-label="Supprimer ce commentaire">' + IC.trash + '</button></div>' +
-      '<p class="cmt-text">' + esc(c.text) + '</p></div></article>';
+      '<time class="cmt-time" datetime="' + new Date(c.ts).toISOString() + '" title="' + escA(fullStamp(c.ts)) + '">' + rel(c.ts) + '</time>' + editedTag +
+      '<span class="cmt-actions">' + actions + '</span></div>' +
+      body + '</div></article>';
   }).join('');
+  if (ui.editCmt) {
+    const eta = box.querySelector('[data-edit-ta]');
+    if (eta) { eta.style.height = 'auto'; eta.style.height = Math.min(eta.scrollHeight, 220) + 'px'; }
+    return;
+  }
   box.scrollTop = box.scrollHeight;
 }
 function updateComposer() {
@@ -959,6 +976,41 @@ function addComment() {
   renderThread();
   toast(navigator.onLine ? 'Commentaire publié.' : 'Commentaire enregistré hors ligne.');
   ta.focus();
+}
+function startEditComment(cid) {
+  const p = byId(ui.drawerId);
+  if (!p) return;
+  const c = cmts(p).find(x => x.id === cid);
+  if (!c || c.author !== me()) return;
+  ui.editCmt = cid;
+  ui.editDraft = c.text;
+  renderThread();
+  const ta = document.querySelector('[data-edit-ta]');
+  if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+}
+function cancelEditComment() {
+  ui.editCmt = null;
+  ui.editDraft = '';
+  renderThread();
+}
+function saveEditComment(cid) {
+  const p = byId(ui.drawerId);
+  if (!p) return;
+  const c = cmts(p).find(x => x.id === cid);
+  if (!c || c.author !== me()) return;
+  const text = String(ui.editDraft || '').trim();
+  if (!text) {
+    toast('Le commentaire ne peut pas être vide.', { type:'err' });
+    return;
+  }
+  if (text === c.text) { cancelEditComment(); return; }
+  c.text = text;
+  c.edited = Date.now();
+  ui.editCmt = null;
+  ui.editDraft = '';
+  save({ type:'cmt', label:'Commentaire modifié sur « ' + p.title + ' »' });
+  renderThread();
+  toast(navigator.onLine ? 'Commentaire modifié.' : 'Modification enregistrée hors ligne.');
 }
 function askDeleteComment(cid) {
   const p = byId(ui.drawerId);
@@ -1690,6 +1742,11 @@ function bind() {
     if (po) { setPrio(po.closest('.prio-seg'), po.dataset.prio); return; }
     const so = e.target.closest('.status-opt');
     if (so) { setStatus(so.closest('.status-seg'), so.dataset.st); return; }
+    const ec = e.target.closest('[data-edit-cmt]');
+    if (ec) { startEditComment(ec.dataset.editCmt); return; }
+    const sc = e.target.closest('[data-save-cmt]');
+    if (sc) { saveEditComment(sc.dataset.saveCmt); return; }
+    if (e.target.closest('[data-cancel-cmt]')) { cancelEditComment(); return; }
     const dc = e.target.closest('[data-del-cmt]');
     if (dc) { askDeleteComment(dc.dataset.delCmt); return; }
     if (e.target.closest('[data-send-cmt]')) { addComment(); return; }
@@ -1703,6 +1760,12 @@ function bind() {
     if (e.target.id === 'drComment') {
       ui.drafts.set(ui.drawerId, e.target.value);
       updateComposer();
+    }
+    if (e.target.matches('[data-edit-ta]')) {
+      ui.editDraft = e.target.value;
+      e.target.style.height = 'auto';
+      e.target.style.height = Math.min(e.target.scrollHeight, 220) + 'px';
+      return;
     }
     if (e.target.matches('textarea.notes')) scheduleAuto(e.target);
   });
