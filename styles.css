@@ -348,6 +348,22 @@ textarea.notes:focus{outline:none;border-color:var(--accent);box-shadow:var(--fo
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .drawer{position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(32rem,100%);background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;animation:slideIn .3s cubic-bezier(.2,.9,.3,1);padding-top:var(--sat)}
 @keyframes slideIn{from{transform:translateX(100%)}to{transform:none}}
+/* ── Détail du point : grande fenêtre centrée ── */
+.drawer{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(70rem,95vw);height:min(52rem,92vh);max-height:92vh;border:1px solid var(--border);border-radius:18px;overflow:hidden;padding-top:0;animation:drawerPop .28s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes drawerPop{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%)}}
+.drawer-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:1.6rem;align-content:start;padding:1.3rem 1.5rem}
+.drawer-body>*{grid-column:1}
+.drawer-body>.dr-discuss{grid-column:2;grid-row:1 / span 8;margin-top:0;padding-top:0;border-top:0;display:flex;flex-direction:column;min-height:0}
+.drawer-body .dr-discuss .thread{flex:1;max-height:none;min-height:12rem}
+.drawer-body #drDesc{min-height:7rem}
+.drawer-body #drNotes{min-height:9rem!important}
+@media (max-width:860px){
+  .drawer{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;top:0;left:0;transform:none;animation:fade .2s ease}
+  .drawer-body{display:block;padding:1.1rem}
+  .drawer-body>.dr-discuss{margin-top:1.3rem;padding-top:1rem;border-top:1px dashed var(--border)}
+  .drawer-body .dr-discuss .thread{max-height:14rem}
+}
+
 .drawer-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.8rem 1rem;border-bottom:1px solid var(--border);background:var(--surface2)}
 .drawer-nav{display:flex;align-items:center;gap:.4rem}
 .drawer-pos{font:600 .76rem 'Inter',sans-serif;color:var(--muted)}
