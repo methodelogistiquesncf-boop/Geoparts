@@ -4,7 +4,7 @@
    Mode partagé : tous les utilisateurs voient la même liste.
    ═══════════════════════════════════════════════════════════════ */
 
-const V = '9';
+const V = '10';
 const FB_BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC74VWRr6EQSkQN-DB6IOkvH7ezhllPwiE",
@@ -113,30 +113,30 @@ const SEED_VIEWS = [
 ];
 
 const NEWS_DONE = [
-  ['Écran réparé','themes.js réécrit en clair, palette de secours dans le CSS et imports défensifs : un module cassé ne vide plus l'application.'],
+  ['Écran réparé','themes.js réécrit en clair, palette de secours dans le CSS et imports défensifs : un module cassé ne vide plus l\'application.'],
   ['Diagnostic intégré','panneau live qui vérifie themes.js, pwa.js, icônes, manifeste, service worker, réseau et installation.'],
   ['Icônes sans fichier','tout est en data-URI et PNG générés : plus de dossier icons/ à pousser, plus de 404.'],
   ['Application installable','bouton Installer, fenêtre autonome, sur Windows, Android, macOS et iOS.'],
   ['Fonctionne hors ligne','app shell, thèmes et SDK Firebase mis en cache ; les écritures partent au retour du réseau.'],
   ['Mises à jour maîtrisées','téléchargement silencieux puis toast « Recharger », vérification manuelle dans le panneau Application.'],
-  ['Badge sur l'icône','nombre de points à faire sur l'icône de l'app installée, désactivable.'],
-  ['Raccourcis & partage','Nouveau point, Urgences, Tableau au clic droit ; partage d'un lien vers l'app.'],
+  ['Badge sur l\'icône','nombre de points à faire sur l\'icône de l\'app installée, désactivable.'],
+  ['Raccourcis & partage','Nouveau point, Urgences, Tableau au clic droit ; partage d\'un lien vers l\'app.'],
   ['Commentaires datés','fil par point : auteur, horodatage, publication immédiate, suppression annulable.'],
   ['Trois vues & glisser-déposer','Liste, Tableau kanban, Compacte ; réordonnancement et changement de statut.'],
   ['Sélection multiple & undo','statut, priorité ou suppression en lot, toujours annulable.'],
   ['Export & import','JSON complet avec discussions, CSV pour Excel, réimport confirmé.']
 ];
 const NEWS_NEXT = [
-  ['Notifications push','être prévenu à la publication d'un commentaire ou la veille de la réunion.'],
+  ['Notifications push','être prévenu à la publication d\'un commentaire ou la veille de la réunion.'],
   ['Synchronisation en arrière-plan','envoyer les écritures dès le retour du réseau, app fermée.'],
-  ['Pièces jointes','photo de palette ou capture d'anomalie dans un commentaire.'],
+  ['Pièces jointes','photo de palette ou capture d\'anomalie dans un commentaire.'],
   ['Mentions @personne','alerter nommément un collègue dans le fil.'],
   ['Mode Réunion','plein écran point par point, piloté au clavier.'],
   ['Récurrence','point hebdomadaire qui revient à chaque réunion.'],
   ['Tags libres','étiqueter par site ou thème et filtrer.'],
-  ['Historique versionné','revenir à l'état d'une réunion précédente.'],
+  ['Historique versionné','revenir à l\'état d\'une réunion précédente.'],
   ['Partage lecture seule','lien public en lecture pour le prestataire.'],
-  ['Vélocité','comparer les points soldés d'une réunion à l'autre.']
+  ['Vélocité','comparer les points soldés d\'une réunion à l\'autre.']
 ];
 
 /* ── État ── */
@@ -916,7 +916,7 @@ function renderThread() {
   if (!p) { box.innerHTML = ''; return; }
   if (!cs.length) {
     box.innerHTML = '<div class="thread-empty">' + IC.chat +
-      '<span>Aucun commentaire pour l'instant. Ouvrez la discussion ci-dessous : chaque échange est daté et signé.</span></div>';
+      '<span>Aucun commentaire pour l\'instant. Ouvrez la discussion ci-dessous : chaque échange est daté et signé.</span></div>';
     return;
   }
   box.innerHTML = cs.map(function (c) {
@@ -1241,7 +1241,7 @@ function importJson(file) {
 function renderThemeGrid() {
   const list = themeList();
   if (!list.length) {
-    html('#themeGrid', '<p class="hint" style="font-size:.8rem;grid-column:1/-1">themes.js n'a pas pu être chargé : la palette par défaut du CSS est active. Rechargez sans cache pour rétablir les 6 thèmes.</p>');
+    html('#themeGrid', '<p class="hint" style="font-size:.8rem;grid-column:1/-1">themes.js n\'a pas pu être chargé : la palette par défaut du CSS est active. Rechargez sans cache pour rétablir les 6 thèmes.</p>');
     return;
   }
   html('#themeGrid', list.map(function (t) {
@@ -1300,7 +1300,7 @@ function connectionFailed() {
   showAuth('login');
   authErr('login', navigator.onLine
     ? 'Connexion au service impossible. Vérifiez votre réseau puis réessayez.'
-    : 'Hors ligne et modules pas encore en cache. Ouvrez l'application une fois en ligne, puis elle démarrera sans réseau.');
+    : 'Hors ligne et modules pas encore en cache. Ouvrez l\'application une fois en ligne, puis elle démarrera sans réseau.');
   const b = $('#loginBtn');
   if (b) b.disabled = true;
   hide('#authRetry', false);
@@ -1429,7 +1429,7 @@ function applyRemote(d, force) {
     else closeDrawer();
   }
   txt('#saveIndicator', '✓ Synchronisé depuis le cloud');
-  if (!force) toast('Mise à jour reçue d'un autre appareil.');
+  if (!force) toast('Mise à jour reçue d\'un autre appareil.');
 }
 async function pushCloud() {
   if (!fb || !user) return;
@@ -1503,14 +1503,14 @@ function updateAccount() {
 }
 const AUTH_ERR = {
   'auth/invalid-email': 'Adresse email invalide.',
-  'auth/user-not-found': 'Aucun compte autorisé pour cette adresse. Contactez l'administrateur.',
+  'auth/user-not-found': 'Aucun compte autorisé pour cette adresse. Contactez l\'administrateur.',
   'auth/wrong-password': 'Email ou mot de passe incorrect.',
   'auth/invalid-credential': 'Email ou mot de passe incorrect.',
-  'auth/user-disabled': 'Ce compte a été désactivé par l'administrateur.',
+  'auth/user-disabled': 'Ce compte a été désactivé par l\'administrateur.',
   'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
   'auth/network-request-failed': 'Erreur réseau. Vérifiez votre connexion.',
   'auth/operation-not-allowed': 'Activez « Email/Mot de passe » dans Firebase Console.',
-  'auth/admin-restricted-operation': 'Création de compte désactivée. Seul l'administrateur peut créer un accès.',
+  'auth/admin-restricted-operation': 'Création de compte désactivée. Seul l\'administrateur peut créer un accès.',
   'auth/unauthorized-domain': 'Domaine non autorisé : ajoutez votre domaine GitHub Pages dans Firebase.',
   'auth/missing-password': 'Veuillez saisir le mot de passe.'
 };
@@ -1975,7 +1975,7 @@ try {
   renderDiag();
 
   if (!themesOK) {
-    toast('themes.js n'a pas pu être lu : palette de secours active. Rechargez sans cache (Ctrl+F5).', { type:'err', duration:9000 });
+    toast('themes.js n\'a pas pu être lu : palette de secours active. Rechargez sans cache (Ctrl+F5).', { type:'err', duration:9000 });
   }
 
   hide('#app', true);
