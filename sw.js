@@ -76,6 +76,8 @@ self.addEventListener('message', function (event) {
 
 async function putSafe(cacheName, request, response) {
   if (!response || response.status !== 200 || response.type === 'opaque') return;
+  const method = (typeof request === 'string') ? 'GET' : (request.method || 'GET');
+  if (method !== 'GET') return;
   try {
     const cache = await caches.open(cacheName);
     await cache.put(request, response.clone());
