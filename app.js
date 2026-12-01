@@ -4,7 +4,7 @@
    Mode partagé : tous les utilisateurs voient la même liste.
    ═══════════════════════════════════════════════════════════════ */
 
-const V = '10';
+const V = '11';
 const FB_BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC74VWRr6EQSkQN-DB6IOkvH7ezhllPwiE",
@@ -215,6 +215,8 @@ function normComments(arr) {
       id: String(c.id || ('c' + i + '_' + (c.ts || Date.now()))),
       ts: Number(c.ts) || Date.now(),
       author: String(c.author || 'inconnu@geoparts.fr'),
+      uid: c.uid ? String(c.uid) : '',
+      email: c.email ? String(c.email) : '',
       text: String(c.text || '')
     };
   }).sort((a, b) => a.ts - b.ts);
@@ -296,15 +298,9 @@ function richToast(cfg) {
     if (dead) return;
     dead = true;
     clearTimeout(timer);
-    document.removeEventListener('keydown', onKey);
     t.classList.add('out');
     setTimeout(() => t.remove(), 300);
     cfg.onClose && cfg.onClose(key);
-  }
-  function onKey(e) {
-    if (e.key !== 'Escape') return;
-    const safe = cfg.actions.find(a => a.safe);
-    close(safe ? safe.key : null);
   }
 
   cfg.actions.forEach(function (a) {
@@ -317,7 +313,6 @@ function richToast(cfg) {
     if (a.safe) setTimeout(() => b.focus(), 90);
   });
   t.querySelector('.tr-close').onclick = () => close(null);
-  document.addEventListener('keydown', onKey);
   timer = setTimeout(() => close(null), remaining);
   t.addEventListener('mouseenter', function () { clearTimeout(timer); remaining -= Date.now() - start; });
   t.addEventListener('mouseleave', function () {
@@ -682,7 +677,7 @@ function askDelete(id) {
     sub: '« ' + p.title + ' »' + (nc ? ' · ' + nc + ' commentaire(s)' : ''),
     confirm: true,
     duration: 8000,
-    hint: 'Sans réponse, rien ne sera effacé · Échap pour annuler',
+    hint: 'Sans réponse, rien ne sera effacé',
     actions: [
       { key:'cancel', label:'Annuler', safe:true },
       { key:'ok', label:'Supprimer', kind:'ok', icon:IC.trash }
@@ -850,7 +845,7 @@ function openDrawer(id, discuss) {
     '<span class="dr-hint">Publié immédiatement · horodaté · synchronisé</span></div>' +
     '<div class="thread" id="drThread"></div>' +
     '<div class="composer"><div class="notes-wrapper">' +
-    '<textarea id="drComment" class="notes" spellcheck="true" placeholder="Écrire un commentaire…  (Ctrl + Entrée pour publier)"></textarea>' +
+    '<textarea id="drComment" class="notes" spellcheck="true" placeholder="Écrire un commentaire…"></textarea>' +
     '<div class="notes-tools"><button class="btn-correct" data-correct type="button">' + IC.spark + 'Corriger</button></div>' +
     '<div class="correction-indicator"></div></div>' +
     '<div class="composer-foot"><span class="composer-who">' + IC.send + 'En tant que <b>' + esc(authorName(me())) + '</b></span>' +
@@ -952,6 +947,8 @@ function addComment() {
     id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     ts: Date.now(),
     author: me(),
+    uid: (user && user.uid) || '',
+    email: (user && user.email) || '',
     text: text
   });
   ta.value = '';
@@ -975,7 +972,7 @@ function askDeleteComment(cid) {
     sub: authorName(c.author) + ' — ' + c.text.slice(0, 70),
     confirm: true,
     duration: 8000,
-    hint: 'Sans réponse, rien ne sera effacé · Échap pour annuler',
+    hint: 'Sans réponse, rien ne sera effacé',
     actions: [
       { key:'cancel', label:'Annuler', safe:true },
       { key:'ok', label:'Supprimer', kind:'ok', icon:IC.trash }
@@ -1680,9 +1677,6 @@ function bind() {
     const ta = c.closest('.notes-wrapper').querySelector('textarea');
     if (ta) correct(ta, false);
   });
-  on('#newTitle', 'keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); addPoint(); }
-  });
 
   on('#drawerClose', 'click', closeDrawer);
   on('#drawerCancel', 'click', closeDrawer);
@@ -1711,12 +1705,6 @@ function bind() {
       updateComposer();
     }
     if (e.target.matches('textarea.notes')) scheduleAuto(e.target);
-  });
-  on('#drawerBody', 'keydown', function (e) {
-    if (e.target.id === 'drComment' && (e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault();
-      addComment();
-    }
   });
 
   on('#bulkClose', 'click', function () { ui.sel.clear(); render(); });
@@ -1766,9 +1754,6 @@ function bind() {
     if (!n) { toast('Donnez un nom à la vue.', { type:'err' }); return; }
     saveCurrentView(n);
     hide('#saveViewRow', true);
-  });
-  on('#viewName', 'keydown', function (e) {
-    if (e.key === 'Enter') { const b = $('#viewNameOk'); if (b) b.click(); }
   });
 
   on('#exportJson', 'click', exportJson);
@@ -1887,28 +1872,6 @@ function bind() {
   });
   ['loginEmail', 'loginPass', 'resetEmail'].forEach(i => on('#' + i, 'input', clearAuthErr));
   on('#bootReload', 'click', () => location.reload());
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      const am = $('#appearanceModal');
-      if (am && !am.hidden) { hide('#appearanceModal', true); return; }
-      const nm = $('#newsModal');
-      if (nm && !nm.hidden) { hide('#newsModal', true); return; }
-      const dr = $('#drawer');
-      if (dr && !dr.hidden) { closeDrawer(); return; }
-      if (ui.sel.size) { ui.sel.clear(); render(); return; }
-      const af = $('#addForm');
-      if (af && !af.hidden) { hide('#addForm', true); return; }
-    }
-    if (typing() || e.metaKey || e.ctrlKey || e.altKey) return;
-    const app = $('#app');
-    if (!app || app.hidden) return;
-       const key = typeof e.key === 'string' ? e.key : '';
-    if (!key) return;
-    if (key === '/') { e.preventDefault(); const s = $('#searchInput'); if (s) s.focus(); }
-    if (key.toLowerCase() === 'n') { e.preventDefault(); openAdd(); }
-    if (['1', '2', '3'].indexOf(key) !== -1) setPref({ view: { '1':'list', '2':'board', '3':'compact' }[key] });
-  });
 
   window.addEventListener('scroll', function () {
     const t = $('#topbar');
