@@ -455,9 +455,6 @@ export function initPWA(h) {
     setBadge(hooks?.badgeCount?.() ?? 0);
     hooks?.toast(badgeOn ? 'Badge activé sur l’icône de l’application.' : 'Badge désactivé.');
   });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && $('#iosModal') && !$('#iosModal').hidden) hide('#iosModal', true);
-  });
 
   if ('serviceWorker' in navigator) {
     const start = async function () {
